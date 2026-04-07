@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPG 转 PDF 工具</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 50px; background-color: #f4f4f9; }
+        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); text-align: center; }
+        input { margin: 20px 0; }
+        button { background-color: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        #status { margin-top: 15px; color: #555; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>JPG 转 PDF 本地转换器</h2>
+        <p>选择一张或多张图片，点击转换即可下载 PDF</p>
+        
+        <input type="file" id="imageInput" accept="image/jpeg, image/png" multiple>
+        <br>
+        <button id="convertBtn">生成并下载 PDF</button>
+        
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+
+        document.getElementById('convertBtn').addEventListener('click', async () => {
+            const input = document.getElementById('imageInput');
+            const status = document.getElementById('status');
+            const btn = document.getElementById('convertBtn');
+
+            if (input.files.length === 0) {
+                alert('请先选择图片！');
+                return;
+            }
+
+            btn.disabled = true;
+            status.innerText = '正在处理中...';
+
+            // 创建 PDF 实例 (默认为 A4 纸张)
+            const doc = new jsPDF();
+            const files = input.files;
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const imageData = await readFileAsDataURL(file);
+
+                if (i > 0) {
+                    doc.addPage();
+                }
+
+                // 计算图片比例以适应 A4 纸张 (210mm x 297mm)
+                // 这里简单演示，直接铺满或保持基本边距
+                doc.addImage(imageData, 'JPEG', 10, 10, 190, 0); // 0 表示高度根据比例自动缩放
+            }
+
+            doc.save('converted_images.pdf');
+            
+            status.innerText = '转换完成！';
+            btn.disabled = false;
+        });
+
+        // 将文件读取为 Base64 编码的辅助函数
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+    </script>
+</body>
+</html>
